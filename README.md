@@ -27,3 +27,7 @@ scripts/install-skill.ps1           # Windows
 ## Layout
 
 `skills/istifactory/` is the only copy of the workflow; everything else is a thin adapter.
+
+## Auto-update
+
+No `version` is set in the manifests, so the commit SHA is the version: every `git push` is an update. A `SessionStart` hook (`hooks/hooks.json` → `scripts/self-update.sh`) refreshes the marketplace and plugin in the background, at most once per hour. New versions apply the next time Claude Code starts. Force it now with `/plugin marketplace update istifactory`.
