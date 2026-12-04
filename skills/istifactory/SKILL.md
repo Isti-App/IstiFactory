@@ -37,7 +37,7 @@ For the manager these rules govern how it writes issues (acceptance criteria tha
 - Every new issue gets Priority **P2** unless the user says otherwise. Titles name the class of problem, never the reported example.
 - `Session` controls concurrency: set when work starts, cleared when it stops. Do not work on an issue that holds another session's id, and never overwrite or clear another session's value without the manager's approval.
 - Status: **In progress** while an agent works on it; **In review** once committed on the integration branch and waiting for the merge; **Done** only after the merge to the default branch.
-- Assign every issue to the authenticated user, never to an agent.
+- Assign every issue to the **repository owner**: `gh repo view --json owner -q .owner.login` (if that login is a personal account, use it; if it is an organization, which cannot be assigned, use the authenticated user when `gh api orgs/<org>/memberships/<user> -q .role` is `admin`, otherwise the first login from `gh api 'orgs/<org>/members?role=admin' -q '.[0].login'`), never to an agent.
 
 ## Keep local and project rules
 
