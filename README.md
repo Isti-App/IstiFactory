@@ -13,7 +13,7 @@ Update after a `git push`: `/plugin marketplace update istifactory` (or enable a
 
 ## Codex
 
-Repo-level: `AGENTS.md` is read automatically. User-level skill install:
+Repo-level: `AGENTS.md` is read automatically (it also tells the model to fetch the newest skill files with `gh`). User-level skill install:
 
 ```
 scripts/install-skill.sh            # ~/.agents/skills (older Codex: pass ~/.codex/skills)
