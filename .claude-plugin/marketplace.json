@@ -1,7 +1,7 @@
 {
   "name": "istifactory",
   "owner": {
-    "name": "stephenkall"
+    "name": "Isti-App"
   },
   "metadata": {
     "description": "IstiFactory software factory workflow"
@@ -12,7 +12,7 @@
       "source": "./",
       "description": "Software factory workflow: manager + worker agent over a GitHub Project board.",
       "author": {
-        "name": "stephenkall"
+        "name": "Isti-App"
       },
       "keywords": [
         "workflow",

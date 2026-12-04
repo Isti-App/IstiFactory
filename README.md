@@ -5,7 +5,7 @@ Software factory workflow: a **manager** session coordinates a **worker** agent 
 ## Claude Code
 
 ```
-/plugin marketplace add stephenkall/IstiFactory
+/plugin marketplace add Isti-App/IstiFactory
 /plugin install istifactory@istifactory
 ```
 
