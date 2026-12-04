@@ -1,0 +1,16 @@
+{
+  "name": "istifactory",
+  "owner": { "name": "stephenkall" },
+  "metadata": { "description": "IstiFactory software factory workflow", "version": "1.0.0" },
+  "plugins": [
+    {
+      "name": "istifactory",
+      "source": "./",
+      "description": "Software factory workflow: manager + worker agent over a GitHub Project board.",
+      "version": "1.0.0",
+      "author": { "name": "stephenkall" },
+      "keywords": ["workflow", "agents", "github"],
+      "category": "workflow"
+    }
+  ]
+}

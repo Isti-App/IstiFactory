@@ -1,0 +1,8 @@
+{
+  "name": "istifactory",
+  "description": "Software factory workflow: a manager session coordinates a worker sub-agent that resolves GitHub Project issues under strict code standards.",
+  "version": "1.0.0",
+  "author": { "name": "stephenkall" },
+  "repository": "https://github.com/stephenkall/IstiFactory",
+  "keywords": ["workflow", "agents", "github", "software-factory"]
+}

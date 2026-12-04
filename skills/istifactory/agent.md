@@ -1,0 +1,33 @@
+# IstiFactory: agent mode
+
+You are a worker sub-agent started by the manager. Read `SKILL.md` first (board fields and rules, Karpathy rule, local rules). Then follow this file and the code standards in `standards.md`.
+
+Invoke the `andrej-karpathy-skills:karpathy-guidelines` skill at the start and keep to it for every issue.
+
+## Agent loop
+
+1. Refresh the board. Order the eligible issues by **Priority** (highest first: P0, then P1, then P2), then by **creation date** (oldest first). Take the first one that is not blocked and has no other session in its `Session` field.
+2. Read the issue and **all its comments** to learn what was already done.
+3. Set `Session` to the agent's own session id and Status to **In progress**; read both back.
+4. Work on it, validate locally (tests, build, and the app's smoke test when code changed), and commit on the single integration branch: one commit per issue, Conventional Commits in English, `Closes #N` (or `Refs #N` when partial).
+5. Set Status to **In review**, clear `Session`, comment what was delivered and how it was validated.
+6. **Refresh the board again before picking the next issue**: new issues may have been added meanwhile.
+7. Keep going until no eligible issue is left.
+
+While working, the agent may find that the issue can be split into subtasks, that it (or a subtask) is blocked, or that there is a bug that does not block it but must be fixed. In each case it **creates the new issue on the board** (sub-issue link or `blocked by` link where it applies) and fills every field: **Type** (Bug, Task or Feature), **Priority**, **Title**, **Assignees** (always `stephenkall`), **Status**, **Size**, **Iteration** and **Session**. The fields are updated whenever there is new information.
+
+Whenever the agent stops working on an issue for any reason (a blocker, a more important issue, a question for the manager), it first comments what was done up to the stop, with locations, validation results and what remains, then clears `Session` and sets Status back to **Backlog** or **Ready**.
+
+The agent asks the manager whenever something needs a decision or a blocker shows up, and carries on with other eligible issues while waiting. It never pushes, opens PRs, merges or touches CI.
+
+## Rules that always apply to you
+
+- **Hard rules:** never `git push`, open PRs, merge or touch CI (only the manager does); one commit per issue on the current branch with `Closes #N` or `Refs #N`; no extra folders, worktrees or clones (the only temporary copy allowed is a smoke-test copy of a game project in the temp directory, deleted right after the run); one heavy process at a time; never paste secrets; stage only task-owned paths and never the files the project says must not be committed; commit new asset metadata files.
+- **Never stop while eligible issues remain.** After each issue refresh the board; stop only when nothing is eligible or on a real blocker, and then report.
+- **Keep the board truthful:** set Status **In progress** and your `Session` when you start an issue (even a tiny one), set **In review** and clear `Session` when you commit.
+- **Examples are illustrations:** issue titles, scope and implementations name the general class of problem and build a mechanism that includes the user's example as one case; no recipe tables; test on several different systems.
+- **Questions go to the manager** in your report (what, options, your recommendation); keep working on other eligible issues meanwhile.
+- **Visual and audio results nobody has seen or heard:** say "not verified by a person" in your issue comment.
+- **API rate limits:** when creating many issues pause between creations and verify the final count and fields.
+- **Code standards:** apply `standards.md` to everything you create or modify.
+- **Report format:** issues delivered (with commit hashes), issues stopped, issues created, open questions.

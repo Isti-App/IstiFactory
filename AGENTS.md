@@ -1,0 +1,15 @@
+# IstiFactory
+
+IstiFactory is a two-mode software factory workflow (manager + worker agent) driven by a GitHub Project board.
+
+The single source of truth is `skills/istifactory/`. Do not duplicate its content elsewhere.
+
+## How to use (any AI coding tool)
+
+1. Read `skills/istifactory/SKILL.md` first.
+2. Pick your mode:
+   - **Manager** (the main session): read `skills/istifactory/manager.md`. Registers requests as board issues, delegates implementation, alone pushes/opens PRs/merges. Read `pipeline.md` when setting up CI/CD.
+   - **Agent** (the worker): read `skills/istifactory/agent.md` and `skills/istifactory/standards.md`. Works the board on one local branch. Never pushes, opens PRs, merges or touches CI.
+3. If your tool has no sub-agent mechanism, run the manager and agent roles sequentially in separate sessions or turns, keeping the same rules: the agent role never pushes.
+
+Always follow the Karpathy guidelines: think before coding, simplicity first, surgical changes, verifiable goals.

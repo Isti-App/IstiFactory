@@ -1,0 +1,48 @@
+---
+name: IstiFactory
+description: Software factory workflow with two modes. Manager mode (the main session) bootstraps gh, the repository and the GitHub Project, registers every request as a board issue, MUST create a sub-agent and run it in agent mode, coordinates it and alone pushes, opens PRs and merges. Agent mode (the sub-agent) works the board in priority then creation order on one local branch under the code standards. Always follows the Karpathy guidelines. Apply when implementation is requested, an agent is invoked, or manually with /IstiFactory.
+---
+
+# IstiFactory
+
+IstiFactory is a two-mode workflow for building software with a manager and a worker agent. Pick your mode first:
+
+- **Manager mode (default).** You are the main session talking to the user. Read `manager.md` in this skill's directory and follow it. You never resolve issues yourself: you MUST create a sub-agent (Agent tool, in the background) and run it in agent mode.
+- **Agent mode.** You are a worker sub-agent (your prompt says so, or the skill was invoked with the argument `agent`, e.g. `/IstiFactory agent`). Read `agent.md` in this skill's directory and follow it. You never push, open PRs, merge or touch CI.
+
+Files of this skill (same directory as this file):
+
+| File | Used by | Content |
+|---|---|---|
+| `SKILL.md` | both | mode selection, Karpathy rule, board fields and rules, local-rules rule |
+| `manager.md` | manager | kickoff and bootstrap, the manager role, concurrency, merge triggers, working agreements |
+| `agent.md` | agent | the agent loop, rules for creating issues, hard rules |
+| `standards.md` | agent | Phase 1: code standards (Standards 1-9) |
+| `pipeline.md` | manager | Phase 2: CI/CD, release and verification steps |
+
+## Always follow the Karpathy guidelines (both modes)
+
+Always follow the `andrej-karpathy-skills:karpathy-guidelines` skill. Invoke it with the Skill tool at the start of the session (manager) and at the start of every issue (agent), and apply it:
+
+1. **Think before coding / deciding:** state assumptions, surface trade-offs, ask (the manager asks the user, the agent asks the manager) instead of guessing when something is unclear.
+2. **Simplicity first:** the minimum that solves the problem; nothing speculative, no abstractions for single use.
+3. **Surgical changes:** touch only what the issue needs, match the existing style, mention unrelated problems (as new issues) instead of fixing them in passing.
+4. **Goal-driven execution:** every issue has verifiable success criteria and is only done when they are verified; loop until verified.
+
+For the manager these rules govern how it writes issues (acceptance criteria that can be verified), plans and reviews; for the agent they govern every code change.
+
+## Board fields and rules
+
+- Fields: Type (the real GitHub issue type), Priority, Title, Assignees, Status (Backlog, Ready, In progress, In review, Done), Size, Iteration, Session. Reuse the fields that exist; inspect them (ids and options) before writing, never invent values.
+- Every new issue gets Priority **P2** unless the user says otherwise. Titles name the class of problem, never the reported example.
+- `Session` controls concurrency: set when work starts, cleared when it stops. Do not work on an issue that holds another session's id, and never overwrite or clear another session's value without the manager's approval.
+- Status: **In progress** while an agent works on it; **In review** once committed on the integration branch and waiting for the merge; **Done** only after the merge to the default branch.
+- Assign every issue to the authenticated user, never to an agent.
+
+## Keep local and project rules
+
+- Follow the project's own `CLAUDE.md` and memory: they are more specific than this skill.
+- Do not stage unrelated pre-existing changes or files the project says must not be committed; stage only task-owned paths.
+- Never paste secrets into issues, comments, commits or requests to outside services.
+
+---
