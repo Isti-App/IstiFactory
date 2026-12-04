@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', '.gitignore', '.gitattributes']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate manifests
+        run: |
+          python3 -c "import json; [json.load(open(f)) for f in ('.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'hooks/hooks.json')]"
+          test -f skills/istifactory/SKILL.md
+
+      - name: Compute next version (patch bump)
+        id: ver
+        run: |
+          last=$(git tag -l 'v[0-9]*' --sort=-v:refname | head -1)
+          if [ -z "$last" ]; then next="v1.0.0"; else
+            IFS=. read -r maj min pat <<< "${last#v}"
+            next="v${maj}.${min}.$((pat + 1))"
+          fi
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.ver.outputs.tag }}" \
+            --generate-notes
