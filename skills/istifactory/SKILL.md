@@ -5,6 +5,15 @@ description: Software factory workflow with two modes. Manager mode (the main se
 
 # IstiFactory
 
+## Step 0: freshness check (manager mode only; skip in agent mode)
+
+Before anything else, run `bash "<this skill's directory>/../../scripts/check-update.sh"` and read its `STATUS:` line:
+
+- `UP_TO_DATE`, `DEV_CHECKOUT` or `CHECK_SKIPPED`: continue silently.
+- `UPDATE_AVAILABLE`: a newer version exists and was already downloaded, but it only loads after a restart. For this session, read the latest `SKILL.md`, `manager.md`, `agent.md`, `standards.md` and `pipeline.md` with the `READ_LATEST` command it printed (one `gh api` call per file) instead of the local copies, and follow those. Tell the user in one line to restart Claude Code. When you start the sub-agent, tell it to read `agent.md` and `standards.md` the same way.
+
+Never block the work because the check failed.
+
 IstiFactory is a two-mode workflow for building software with a manager and a worker agent. Pick your mode first:
 
 - **Manager mode (default).** You are the main session talking to the user. Read `manager.md` in this skill's directory and follow it. You never resolve issues yourself: you MUST create a sub-agent (Agent tool, in the background) and run it in agent mode.
