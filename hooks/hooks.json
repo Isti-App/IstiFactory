@@ -6,6 +6,13 @@
           { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/self-update.sh\"", "timeout": 10 }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/agent-stop-guard.sh\"", "timeout": 240 }
+        ]
+      }
     ]
   }
 }

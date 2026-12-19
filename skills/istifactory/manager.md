@@ -62,6 +62,17 @@ If the repository already has issues or an old board, add every issue to the boa
 - Per-agent work never triggers CI.
 - **Folder limit:** the machine may hold only the main checkout plus at most ONE additional branch folder (a git worktree), never several folders with different versions of the code. Agents never create worktrees, clones or copies on their own; the manager decides the one extra folder. The only temporary copy allowed is a smoke-test copy of a game project, made in the temp directory and deleted right after each run. After a merge, remove the extra folder and delete the merged branch.
 
+## Heartbeat and relaunch
+
+The manager does not wait for an agent to report back. While an agent runs it checks the state on a fixed interval (about every 20 to 30 minutes, with a scheduled wake-up or a loop), and on every stop notification:
+
+1. Is the agent still running? If not, why (a notification that it stopped, or no output for a long time)?
+2. Read the board itself (`gh project item-list`), not the agent's last report: which issues are In progress with which Session, which are Ready and eligible, and whether an In progress issue has a commit or a comment.
+3. If eligible issues remain and no agent is running, relaunch the next run at once, with a queue of 3 to 4 issues taken from the board (priority, then creation order, minus the owner-blocked list in `.istifactory/board.json`). Do not rebuild the queue from memory.
+4. Fix the board when the agent did not: claim the items it forgot (Status In progress, Session), and move items it could not deliver to Backlog with a comment.
+
+With `.istifactory/board.json` present, the SubagentStop guard refuses a stop while eligible issues remain, so most early stops are caught by the hook. The heartbeat covers what the hook cannot see: a crashed run, a run that gave up after five forced continuations, and claims the agent never made.
+
 ## Branch, PR and merge triggers
 
 - There is **one local integration branch** where the agents commit. Nobody pushes per issue and nobody triggers CI per commit.

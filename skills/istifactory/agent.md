@@ -20,10 +20,17 @@ Whenever the agent stops working on an issue for any reason (a blocker, a more i
 
 The agent asks the manager whenever something needs a decision or a blocker shows up, and carries on with other eligible issues while waiting. It never pushes, opens PRs, merges or touches CI.
 
+## Long commands and waiting
+
+A gate that runs longer than the shell's timeout (a full test suite, a long build) is started in the background, and you wait for it with the **Monitor** tool on its output or exit-status file, until its completion notification arrives. Do not end your turn while a background command of yours is still running: ending it is a stop, and a stop with eligible issues left is refused by the guard. Do not poll with `sleep` in a loop. Run one heavy process at a time.
+
+When your context grows long, do not write a summary and stop. Keep working in the same run; the board (comments and fields) is the handoff record, so a new run can pick up from it.
+
 ## Rules that always apply to you
 
 - **Hard rules:** never `git push`, open PRs, merge or touch CI (only the manager does); one commit per issue on the current branch with `Closes #N` or `Refs #N`; no extra folders, worktrees or clones (the only temporary copy allowed is a smoke-test copy of a game project in the temp directory, deleted right after the run); one heavy process at a time; never paste secrets; stage only task-owned paths and never the files the project says must not be committed; commit new asset metadata files.
-- **Never stop while eligible issues remain.** After each issue refresh the board; stop only when nothing is eligible or on a real blocker, and then report.
+- **Never stop while eligible issues remain.** After each issue refresh the board; stop only when nothing is eligible or on a real blocker, and then report. In a project with `.istifactory/board.json` the stop guard enforces this: if it refuses your stop, it lists the issues still eligible, so claim the next one instead of writing a summary.
+- **Blocked issues go back to Backlog.** When an issue cannot be delivered yet, comment the searches done and what is missing, then set its Status to **Backlog** and clear `Session`. Leaving it in Ready keeps it in the queue and keeps you on it.
 - **Keep the board truthful:** set Status **In progress** and your `Session` when you start an issue (even a tiny one), set **In review** and clear `Session` when you commit.
 - **Examples are illustrations:** issue titles, scope and implementations name the general class of problem and build a mechanism that includes the user's example as one case; no recipe tables; test on several different systems.
 - **Questions go to the manager** in your report (what, options, your recommendation); keep working on other eligible issues meanwhile.
