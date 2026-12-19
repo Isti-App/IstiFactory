@@ -47,7 +47,12 @@ For the manager these rules govern how it writes issues (acceptance criteria tha
 - Every new issue gets Priority **P2** unless the user says otherwise. Titles name the class of problem, never the reported example.
 - `Session` controls concurrency: set when work starts, cleared when it stops. Do not work on an issue that holds another session's id, and never overwrite or clear another session's value without the manager's approval.
 - Status: **In progress** while an agent works on it; **In review** once committed on the integration branch and waiting for the merge; **Done** only after the merge to the default branch.
+- **Blocked means Backlog.** An issue the agent cannot deliver yet (missing data, a decision only the owner can make) goes back to **Backlog** with a comment that says what was searched and what is missing. It is not left in Ready, where the stop guard would keep the agent on it.
 - Assign every issue to the **repository owner**: `gh repo view --json owner -q .owner.login` (if that login is a personal account, use it; if it is an organization, which cannot be assigned, use the authenticated user when `gh api orgs/<org>/memberships/<user> -q .role` is `admin`, otherwise the first login from `gh api 'orgs/<org>/members?role=admin' -q '.[0].login'`), never to an agent.
+
+## Board config and the stop guard
+
+A project that wants the agent to keep working until the board is empty adds `.istifactory/board.json` (template: `skills/istifactory/board-config.example.json`). It holds the owner and project number, the issues the owner has blocked (the agent must not touch them), and optionally the statuses that count as eligible (default `["Ready"]`). The plugin's `SubagentStop` hook (`scripts/agent-stop-guard.sh`) reads it: while an eligible issue remains (status eligible, no Session, not owner-blocked), the hook refuses the agent's stop and lists the remaining issues. It allows the stop when no config exists, when the queue is empty, when the board cannot be read, or after five forced continuations in a row (then the run is reported instead of looping). The guard never runs outside a project with that file. The project keeps its counter in `.istifactory/guard-state.json`: add that file to `.gitignore`.
 
 ## Keep local and project rules
 

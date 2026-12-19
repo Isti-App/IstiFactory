@@ -11,6 +11,10 @@ Software factory workflow: a **manager** session coordinates a **worker** agent 
 
 Update after a `git push`: `/plugin marketplace update istifactory` (or enable auto-update for the marketplace).
 
+## Keeping agents working (stop guard)
+
+Add `.istifactory/board.json` to a project (template: `skills/istifactory/board-config.example.json`). The plugin's `SubagentStop` hook then refuses an agent's stop while the board still has eligible issues, and lists them so the agent continues. It needs `gh` authenticated for the project and Python 3 on the PATH. It does nothing in projects without that file, and it allows the stop when the board cannot be read or after five forced continuations in a row. Tests: `python -m unittest discover -s tests`.
+
 ## Codex
 
 Repo-level: `AGENTS.md` is read automatically (it also tells the model to fetch the newest skill files with `gh`). User-level skill install:
