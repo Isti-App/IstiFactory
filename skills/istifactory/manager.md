@@ -66,7 +66,8 @@ If the repository already has issues or an old board, add every issue to the boa
 
 The manager does not wait for an agent to report back. While an agent runs it checks the state on a fixed interval (about every 20 to 30 minutes, with a scheduled wake-up or a loop), and on every stop notification:
 
-1. Is the agent still running? If not, why (a notification that it stopped, or no output for a long time)?
+0. Run `python "<IstiFactory>/scripts/run_status.py" status` in the project. It answers, from files and not from memory: RUNNING (a gate's wrapper is alive), ALIVE (a heartbeat in the last 30 minutes), STALLED (no heartbeat for longer than that and no gate running), or DONE, plus each gate's exit code and the last SubagentStop decision. Do not report that an agent is running unless this says so.
+1. Is the agent still running? If `status` says STALLED or shows no run at all, say so to the user, then check why (the last SubagentStop decision, the gate logs).
 2. Read the board itself (`gh project item-list`), not the agent's last report: which issues are In progress with which Session, which are Ready and eligible, and whether an In progress issue has a commit or a comment.
 3. If eligible issues remain and no agent is running, relaunch the next run at once, with a queue of 3 to 4 issues taken from the board (priority, then creation order, minus the owner-blocked list in `.istifactory/board.json`). Do not rebuild the queue from memory.
 4. Fix the board when the agent did not: claim the items it forgot (Status In progress, Session), and move items it could not deliver to Backlog with a comment.

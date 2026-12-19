@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""IstiFactory run telemetry: what the agent is doing and what it is waiting for.
+
+Files (under <project>/.istifactory/, gitignored):
+- run-status/<run>.json   written by the agent at every step (`heartbeat`), and by each
+                          gate wrapper (`gate`). `updatedAt` is the last sign of life.
+- gates/<run>-<name>.json start, wrapper PID, child PID, end time and exit code of a gate.
+- gates/<run>-<name>.log  stdout and stderr of the gate.
+- events.jsonl            one line per SubagentStop decision (time, allowed or refused, why).
+
+Subcommands:
+  heartbeat --run run-NN --state working|waiting-gate|done --issue N [--note TEXT]
+  gate      --run run-NN --name NAME -- <command...>   runs the command, records it all
+  status    [--project DIR] [--stale-minutes 30]       what the manager reads
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+STATE_DIR = ".istifactory"
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def project_dir(arg=None):
+    return Path(arg or os.getcwd())
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def pid_alive(pid):
+    if not pid:
+        return False
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+                             capture_output=True, text=True)
+        return str(pid) in out.stdout
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def cmd_heartbeat(args, root):
+    path = root / STATE_DIR / "run-status" / f"{args.run}.json"
+    record = read_json(path) or {}
+    record.update({
+        "run": args.run,
+        "state": args.state,
+        "issue": args.issue,
+        "note": args.note or "",
+        "updatedAt": now_iso(),
+        "agentPid": os.getppid(),
+    })
+    record.setdefault("startedAt", record["updatedAt"])
+    write_json(path, record)
+    print(f"heartbeat {args.run}: {args.state} #{args.issue}")
+    return 0
+
+
+def cmd_gate(args, root):
+    command = args.command
+    if command and command[0] == "--":
+        command = command[1:]
+    if not command:
+        print("gate: no command given after --", file=sys.stderr)
+        return 2
+    gate_dir = root / STATE_DIR / "gates"
+    gate_dir.mkdir(parents=True, exist_ok=True)
+    base = f"{args.run}-{args.name}"
+    log_path = gate_dir / f"{base}.log"
+    status_path = gate_dir / f"{base}.json"
+    with open(log_path, "w", encoding="utf-8") as log:
+        child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=str(root))
+        record = {"run": args.run, "name": args.name, "command": command,
+                  "wrapperPid": os.getpid(), "childPid": child.pid,
+                  "startedAt": now_iso(), "endedAt": None, "exitCode": None,
+                  "log": str(log_path)}
+        write_json(status_path, record)
+        code = child.wait()
+    record.update({"endedAt": now_iso(), "exitCode": code})
+    write_json(status_path, record)
+    return code
+
+
+def gate_status(root, run):
+    rows = []
+    for path in sorted((root / STATE_DIR / "gates").glob(f"{run}-*.json")):
+        rec = read_json(path) or {}
+        if rec.get("exitCode") is None:
+            alive = pid_alive(rec.get("wrapperPid"))
+            state = "running" if alive else "lost (wrapper gone, no exit code)"
+        else:
+            state = f"finished, exit {rec['exitCode']}"
+        rows.append((rec.get("name", path.stem), state, rec.get("startedAt"), rec.get("endedAt")))
+    return rows
+
+
+def last_event(root):
+    path = root / STATE_DIR / "events.jsonl"
+    if not path.is_file():
+        return None
+    lines = path.read_text(encoding="utf-8").strip().splitlines()
+    return json.loads(lines[-1]) if lines else None
+
+
+def known_runs(root):
+    """Runs with a heartbeat file or a gate record, so a gate is never hidden by a missing heartbeat."""
+    runs = {}
+    for path in sorted((root / STATE_DIR / "run-status").glob("run-*.json")):
+        rec = read_json(path) or {}
+        runs[rec.get("run", path.stem)] = rec
+    for path in sorted((root / STATE_DIR / "gates").glob("*.json")):
+        run = (read_json(path) or {}).get("run")
+        if run and run not in runs:
+            runs[run] = {}
+    return runs
+
+
+def cmd_status(args, root):
+    stale = args.stale_minutes
+    runs = known_runs(root)
+    if not runs:
+        print("no run status files: no agent has reported in this project")
+    for run, rec in runs.items():
+        age = None
+        if rec.get("updatedAt"):
+            then = datetime.fromisoformat(rec["updatedAt"])
+            age = (datetime.now(timezone.utc) - then).total_seconds() / 60
+        gates = gate_status(root, run)
+        running_gates = [g for g in gates if g[1] == "running"]
+        if running_gates:
+            verdict = "RUNNING (gate in progress)"
+        elif age is not None and age > stale and rec.get("state") != "done":
+            verdict = f"STALLED? no heartbeat for {age:.0f} min"
+        elif rec.get("state") == "done":
+            verdict = "DONE"
+        else:
+            verdict = "ALIVE (recent heartbeat)"
+        print(f"{run}: {verdict}")
+        print(f"  state={rec.get('state')} issue=#{rec.get('issue')} note={rec.get('note', '')!r}")
+        print(f"  last heartbeat={rec.get('updatedAt')} agentPid={rec.get('agentPid')}")
+        for name, state, started, ended in gates:
+            print(f"  gate {name}: {state} (started {started}, ended {ended})")
+    event = last_event(root)
+    if event:
+        print(f"last SubagentStop: {event.get('time')} {event.get('decision')} {event.get('reason', '')}")
+    else:
+        print("no SubagentStop event recorded")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--project", help="project root (default: current directory)")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    hb = sub.add_parser("heartbeat")
+    hb.add_argument("--run", required=True)
+    hb.add_argument("--state", required=True, choices=["working", "waiting-gate", "done"])
+    hb.add_argument("--issue", type=int, default=None)
+    hb.add_argument("--note", default="")
+
+    gt = sub.add_parser("gate")
+    gt.add_argument("--run", required=True)
+    gt.add_argument("--name", required=True)
+    gt.add_argument("command", nargs=argparse.REMAINDER)
+
+    st = sub.add_parser("status")
+    st.add_argument("--stale-minutes", type=float, default=30)
+
+    args = parser.parse_args(argv)
+    root = project_dir(args.project)
+    if args.cmd == "heartbeat":
+        return cmd_heartbeat(args, root)
+    if args.cmd == "gate":
+        return cmd_gate(args, root)
+    return cmd_status(args, root)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

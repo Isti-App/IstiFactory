@@ -10,6 +10,9 @@ Decision (Claude Code Stop-hook protocol):
   and is reported instead of looping forever);
 - exit 2: block the stop; stderr is fed back to the agent with the remaining issues.
 
+Every decision in a configured project is appended to `.istifactory/events.jsonl`
+(see scripts/run_status.py `status`), so the manager can see when and why an agent stopped.
+
 Eligible = Status in `eligibleStatuses` (default ["Ready"]), no `Session` value, not in
 `ownerBlocked`. A blocked issue is moved to Backlog with a comment, so it stops being
 eligible without an edit to the config.
@@ -21,6 +24,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 MAX_CONSECUTIVE_BLOCKS = 5
@@ -81,14 +85,19 @@ def save_state(path, state):
     path.write_text(json.dumps(state), encoding="utf-8")
 
 
-def main():
-    data = read_hook_input()
-    cwd = data.get("cwd") or os.getcwd()
-    cfg = load_config(cwd)
-    if cfg is None:
-        return 0
+def log_event(root, data, decision, reason, remaining):
+    path = root / ".istifactory" / "events.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "session": data.get("session_id"), "decision": decision,
+              "reason": reason, "remaining": remaining}
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
 
-    state_path = Path(cwd) / ".istifactory" / "guard-state.json"
+
+def decide(data, root, cfg):
+    """Return (exit_code, decision, reason, remaining)."""
+    state_path = root / ".istifactory" / "guard-state.json"
     key = data.get("session_id") or "default"
     state = load_state(state_path)
 
@@ -96,12 +105,12 @@ def main():
         remaining = eligible_numbers(load_items(cfg), cfg)
     except Exception as exc:  # never trap an agent because the tooling failed
         print(f"istifactory guard: board unreadable, stop allowed ({exc})", file=sys.stderr)
-        return 0
+        return 0, "allowed", f"board unreadable: {exc}", []
 
     if not remaining:
         state.pop(key, None)
         save_state(state_path, state)
-        return 0
+        return 0, "allowed", "queue empty", []
 
     blocks = state.get(key, 0) + 1
     if blocks > MAX_CONSECUTIVE_BLOCKS:
@@ -112,7 +121,7 @@ def main():
             "(%s); stop allowed so the run is reported." % (MAX_CONSECUTIVE_BLOCKS, remaining[:15]),
             file=sys.stderr,
         )
-        return 0
+        return 0, "allowed", f"gave up after {MAX_CONSECUTIVE_BLOCKS} forced continuations", remaining
 
     state[key] = blocks
     save_state(state_path, state)
@@ -124,7 +133,19 @@ def main():
         "is eligible." % (len(remaining), listed),
         file=sys.stderr,
     )
-    return 2
+    return 2, "refused", f"{len(remaining)} eligible", remaining
+
+
+def main():
+    data = read_hook_input()
+    cwd = data.get("cwd") or os.getcwd()
+    root = Path(cwd)
+    cfg = load_config(cwd)
+    if cfg is None:
+        return 0
+    code, decision, reason, remaining = decide(data, root, cfg)
+    log_event(root, data, decision, reason, remaining)
+    return code
 
 
 if __name__ == "__main__":
