@@ -20,9 +20,21 @@ Whenever the agent stops working on an issue for any reason (a blocker, a more i
 
 The agent asks the manager whenever something needs a decision or a blocker shows up, and carries on with other eligible issues while waiting. It never pushes, opens PRs, merges or touches CI.
 
+## First action
+
+Your first action, before reading the board, is the heartbeat: `python "<IstiFactory>/scripts/run_status.py" heartbeat --run run-NN --state working --note "started"`. It registers the run for the stop guard. Then continue with the agent loop.
+
 ## Long commands and waiting
 
-A gate that runs longer than the shell's timeout (a full test suite, a long build) is started in the background, and you wait for it with the **Monitor** tool on its output or exit-status file, until its completion notification arrives. Do not end your turn while a background command of yours is still running: ending it is a stop, and a stop with eligible issues left is refused by the guard. Do not poll with `sleep` in a loop. Run one heavy process at a time.
+A gate that runs longer than the shell's timeout (a full test suite, a long build) is started through the telemetry wrapper, in the background, and you wait for it with the **Monitor** tool on its status file until its exit code is recorded:
+
+```
+python "<IstiFactory>/scripts/run_status.py" gate --run run-NN --name engine-pytest -- <command...>      (run in background)
+```
+
+It writes `.istifactory/gates/run-NN-<name>.json` (wrapper PID, child PID, start, end, exit code) and the log next to it. Do not end your turn while a gate you started is still running: ending it is a stop, and a stop with eligible issues left is refused by the guard. Do not poll with `sleep` in a loop. Run one heavy process at a time.
+
+**Telemetry, always:** call `python "<IstiFactory>/scripts/run_status.py" heartbeat --run run-NN --state working --issue N --note "..."` when you claim an issue, when you commit, before and after each gate (`--state waiting-gate` while one runs), and when you finish (`--state done`). The manager reads these files with `python "<IstiFactory>/scripts/run_status.py" status`; a run that does not write them cannot be told apart from a dead one.
 
 When your context grows long, do not write a summary and stop. Keep working in the same run; the board (comments and fields) is the handoff record, so a new run can pick up from it.
 
