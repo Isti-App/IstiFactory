@@ -89,6 +89,10 @@ class GuardEventLogTest(unittest.TestCase):
         (self.root / ".istifactory").mkdir()
         (self.root / ".istifactory/board.json").write_text(json.dumps(
             {"owner": "o", "projectNumber": 1}), encoding="utf-8")
+        (self.root / ".istifactory/run-status").mkdir()
+        (self.root / ".istifactory/run-status/run-1.json").write_text(json.dumps({
+            "run": "run-1", "state": "working",
+            "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}), encoding="utf-8")
         self.snapshot = self.root / "board.json"
 
     def tearDown(self):
@@ -100,6 +104,24 @@ class GuardEventLogTest(unittest.TestCase):
         payload = {"cwd": str(self.root), "session_id": "s-log"}
         return subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload),
                               capture_output=True, text=True, env=env).returncode
+
+    def test_touch_stamps_running_runs_only(self):
+        d = self.root / ".istifactory/run-status"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "run-2.json").write_text(json.dumps({"run": "run-2", "state": "done",
+                                                  "updatedAt": "2020-01-01T00:00:00+00:00"}), encoding="utf-8")
+        old = json.loads((d / "run-1.json").read_text(encoding="utf-8"))["updatedAt"]
+        self.cli_touch()
+        new = json.loads((d / "run-1.json").read_text(encoding="utf-8"))["updatedAt"]
+        self.assertNotEqual(new, "2020-01-01T00:00:00+00:00")
+        self.assertEqual(json.loads((d / "run-2.json").read_text(encoding="utf-8"))["updatedAt"],
+                         "2020-01-01T00:00:00+00:00")
+        self.assertGreaterEqual(new, old)
+
+    def cli_touch(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            run_status.main(["--project", str(self.root), "touch"])
 
     def test_every_decision_is_logged(self):
         self.assertEqual(self.run_guard([{"content": {"number": 4}, "status": "Ready", "session": ""}]), 2)

@@ -70,12 +70,45 @@ def cmd_heartbeat(args, root):
         "issue": args.issue,
         "note": args.note or "",
         "updatedAt": now_iso(),
-        "agentPid": os.getppid(),
     })
     record.setdefault("startedAt", record["updatedAt"])
     write_json(path, record)
     print(f"heartbeat {args.run}: {args.state} #{args.issue}")
     return 0
+
+
+def cmd_touch(args, root):
+    """PostToolUse hook: stamp every run that is not done, so liveness needs no action from the agent."""
+    if not (root / STATE_DIR).is_dir():
+        return 0  # not an IstiFactory project: nothing to record
+    touched = 0
+    for path in (root / STATE_DIR / "run-status").glob("run-*.json"):
+        rec = read_json(path) or {}
+        if rec.get("state") == "done":
+            continue
+        rec["updatedAt"] = now_iso()
+        rec["lastTool"] = os.environ.get("CLAUDE_TOOL_NAME", "")
+        write_json(path, rec)
+        touched += 1
+    return 0
+
+
+def live_processes():
+    """Heavy processes that a gate may own, with their PIDs. Ownership is not known from the process."""
+    names = ["python.exe", "dotnet.exe", "Unity.exe", "pytest.exe"] if os.name == "nt" else ["python", "dotnet", "Unity"]
+    found = []
+    for name in names:
+        if os.name == "nt":
+            out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "/FO", "CSV"],
+                                 capture_output=True, text=True).stdout
+            for line in out.splitlines():
+                parts = [p.strip('"') for p in line.split('","')]
+                if len(parts) >= 2 and parts[0].lower() == name.lower():
+                    found.append((name, parts[1]))
+        else:
+            out = subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout
+            found += [(name, pid) for pid in out.split()]
+    return found
 
 
 def cmd_gate(args, root):
@@ -189,13 +222,21 @@ def main(argv=None):
     st = sub.add_parser("status")
     st.add_argument("--stale-minutes", type=float, default=30)
 
+    sub.add_parser("touch")
+
     args = parser.parse_args(argv)
     root = project_dir(args.project)
     if args.cmd == "heartbeat":
         return cmd_heartbeat(args, root)
     if args.cmd == "gate":
         return cmd_gate(args, root)
-    return cmd_status(args, root)
+    if args.cmd == "touch":
+        return cmd_touch(args, root)
+    code = cmd_status(args, root)
+    procs = live_processes()
+    print("live heavy processes (ownership unknown): " +
+          (", ".join(f"{n} pid {p}" for n, p in procs) if procs else "none"))
+    return code
 
 
 if __name__ == "__main__":

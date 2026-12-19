@@ -28,6 +28,15 @@ class GuardTest(unittest.TestCase):
         cfg.update(extra)
         (self.root / ".istifactory").mkdir(exist_ok=True)
         (self.root / ".istifactory" / "board.json").write_text(json.dumps(cfg), encoding="utf-8")
+        self.register_run()
+
+    def register_run(self, state="working"):
+        from datetime import datetime, timezone
+        d = self.root / ".istifactory" / "run-status"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "run-1.json").write_text(json.dumps({
+            "run": "run-1", "state": state,
+            "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}), encoding="utf-8")
 
     def write_board(self, items):
         self.snapshot.write_text(json.dumps({"items": items}), encoding="utf-8")
@@ -38,6 +47,19 @@ class GuardTest(unittest.TestCase):
         payload = {"cwd": str(self.root), "session_id": session}
         return subprocess.run([sys.executable, str(GUARD)], input=json.dumps(payload),
                               capture_output=True, text=True, env=env)
+
+    def test_other_subagents_are_never_trapped(self):
+        # no registered IstiFactory run: the guard stays out, even with eligible issues
+        self.write_config()
+        (self.root / ".istifactory" / "run-status" / "run-1.json").unlink()
+        self.write_board([item(5)])
+        self.assertEqual(self.run_guard().returncode, 0)
+
+    def test_finished_run_is_out_of_scope(self):
+        self.write_config()
+        self.register_run(state="done")
+        self.write_board([item(5)])
+        self.assertEqual(self.run_guard().returncode, 0)
 
     def test_no_config_allows_stop(self):
         self.write_board([item(1)])

@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """IstiFactory SubagentStop guard.
 
-Keeps an agent working while the board still has eligible issues. It only acts in a
-project that has `.istifactory/board.json`; elsewhere it allows the stop at once.
+Keeps an IstiFactory worker agent working while the board still has eligible issues.
+
+It acts only when BOTH hold, so other subagents (search, grep, web-fetch helpers) are never trapped:
+- the project has `.istifactory/board.json`, and
+- an IstiFactory run is registered: a `.istifactory/run-status/run-*.json` file that is not
+  `done` and was touched in the last RUN_FRESH_MINUTES (written by run_status.py heartbeat and
+  by the PostToolUse `touch`).
 
 Decision (Claude Code Stop-hook protocol):
-- exit 0: allow the stop (no config, nothing eligible, board unreadable, or the guard
-  already forced MAX_CONSECUTIVE_BLOCKS continuations in a row, so a stuck agent ends
-  and is reported instead of looping forever);
+- exit 0: allow the stop (out of scope, nothing eligible, board unreadable, or MAX_CONSECUTIVE_BLOCKS
+  forced continuations in a row, so a stuck run ends and is reported instead of looping);
 - exit 2: block the stop; stderr is fed back to the agent with the remaining issues.
 
-Every decision in a configured project is appended to `.istifactory/events.jsonl`
-(see scripts/run_status.py `status`), so the manager can see when and why an agent stopped.
+Board reads are cached for BOARD_CACHE_SECONDS in `.istifactory/board-cache.json`, so a stop
+storm costs one GitHub query, not one per attempt.
+
+Every decision for a configured project is appended to `.istifactory/events.jsonl`, and the raw
+hook input of the latest call is kept in `.istifactory/last-hook-input.json` (to verify fields).
 
 Eligible = Status in `eligibleStatuses` (default ["Ready"]), no `Session` value, not in
-`ownerBlocked`. A blocked issue is moved to Backlog with a comment, so it stops being
-eligible without an edit to the config.
+`ownerBlocked`. A blocked issue is moved to Backlog with a comment.
 
 Test hook: `ISTIFACTORY_BOARD_FILE=<path>` reads a saved `gh project item-list --format json`
 snapshot instead of calling `gh`.
@@ -24,11 +30,14 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 MAX_CONSECUTIVE_BLOCKS = 5
 DEFAULT_ELIGIBLE = ["Ready"]
+RUN_FRESH_MINUTES = 120
+BOARD_CACHE_SECONDS = 300
 
 
 def read_hook_input():
@@ -38,14 +47,29 @@ def read_hook_input():
         return {}
 
 
-def load_config(cwd):
-    path = Path(cwd) / ".istifactory" / "board.json"
+def load_config(root):
+    path = root / ".istifactory" / "board.json"
     if not path.is_file():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def load_items(cfg):
+def istifactory_run_active(root):
+    """True when a non-done IstiFactory run touched its status file recently."""
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=RUN_FRESH_MINUTES)
+    for path in (root / ".istifactory" / "run-status").glob("run-*.json"):
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if rec.get("state") == "done" or not rec.get("updatedAt"):
+            continue
+        if datetime.fromisoformat(rec["updatedAt"]) >= cutoff:
+            return True
+    return False
+
+
+def fetch_board(cfg):
     snapshot = os.environ.get("ISTIFACTORY_BOARD_FILE")
     if snapshot:
         return json.loads(Path(snapshot).read_text(encoding="utf-8"))["items"]
@@ -57,6 +81,22 @@ def load_items(cfg):
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip() or "gh project item-list failed")
     return json.loads(out.stdout)["items"]
+
+
+def load_items(root, cfg):
+    if os.environ.get("ISTIFACTORY_BOARD_FILE"):
+        return fetch_board(cfg)  # tests read a snapshot directly: no cache
+    cache = root / ".istifactory" / "board-cache.json"
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if time.time() - saved["fetchedAt"] < BOARD_CACHE_SECONDS:
+            return saved["items"]
+    except Exception:
+        pass
+    items = fetch_board(cfg)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"fetchedAt": time.time(), "items": items}), encoding="utf-8")
+    return items
 
 
 def eligible_numbers(items, cfg):
@@ -102,7 +142,7 @@ def decide(data, root, cfg):
     state = load_state(state_path)
 
     try:
-        remaining = eligible_numbers(load_items(cfg), cfg)
+        remaining = eligible_numbers(load_items(root, cfg), cfg)
     except Exception as exc:  # never trap an agent because the tooling failed
         print(f"istifactory guard: board unreadable, stop allowed ({exc})", file=sys.stderr)
         return 0, "allowed", f"board unreadable: {exc}", []
@@ -138,11 +178,14 @@ def decide(data, root, cfg):
 
 def main():
     data = read_hook_input()
-    cwd = data.get("cwd") or os.getcwd()
-    root = Path(cwd)
-    cfg = load_config(cwd)
+    root = Path(data.get("cwd") or os.getcwd())
+    cfg = load_config(root)
     if cfg is None:
         return 0
+    (root / ".istifactory").mkdir(parents=True, exist_ok=True)
+    (root / ".istifactory" / "last-hook-input.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    if not istifactory_run_active(root):
+        return 0  # not an IstiFactory run: other subagents are never trapped
     code, decision, reason, remaining = decide(data, root, cfg)
     log_event(root, data, decision, reason, remaining)
     return code
