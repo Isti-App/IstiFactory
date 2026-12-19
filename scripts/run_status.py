@@ -77,19 +77,31 @@ def cmd_heartbeat(args, root):
     return 0
 
 
+def read_hook_stdin():
+    try:
+        return json.load(sys.stdin)
+    except Exception:
+        return {}
+
+
 def cmd_touch(args, root):
-    """PostToolUse hook: stamp every run that is not done, so liveness needs no action from the agent."""
+    """PostToolUse hook: stamp every run that is not done, so liveness needs no action from the agent.
+
+    The project is the `cwd` the hook receives (not the hook's own folder). The raw input is kept
+    in .istifactory/last-touch-input.json so the field names can be verified in a real run."""
+    data = read_hook_stdin()
+    if data.get("cwd") and not args.project:
+        root = Path(data["cwd"])
     if not (root / STATE_DIR).is_dir():
         return 0  # not an IstiFactory project: nothing to record
-    touched = 0
+    (root / STATE_DIR / "last-touch-input.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     for path in (root / STATE_DIR / "run-status").glob("run-*.json"):
         rec = read_json(path) or {}
         if rec.get("state") == "done":
             continue
         rec["updatedAt"] = now_iso()
-        rec["lastTool"] = os.environ.get("CLAUDE_TOOL_NAME", "")
+        rec["lastTool"] = data.get("tool_name", "")
         write_json(path, rec)
-        touched += 1
     return 0
 
 

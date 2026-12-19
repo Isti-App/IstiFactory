@@ -42,6 +42,7 @@ If the repository already has issues or an old board, add every issue to the boa
 
 - Create the single integration branch from the default branch (`feat/backlog-run-<n>`), clean the folder of leftovers, and make sure only the main checkout plus at most one extra folder exists.
 - Start the agent in the background with a prompt that contains: its name, the project root, a pointer to the **Agent loop** and **Board fields and rules** sections of this skill, the project `CLAUDE.md` and notes, the board and field ids found in step 3, the integration branch name, the hard rules (no push, PR, merge or CI; one commit per issue with `Closes`/`Refs #N`; no extra folders; one heavy process at a time; no secrets; files that must not be committed), how to ask questions (in its report to the manager), and the report format (issues delivered with commits, stopped, created, open questions).
+- Register the run before you spawn the agent: `python "<IstiFactory>/scripts/run_status.py" --project <agent folder> heartbeat --run run-NN --state working --issue <first issue>`. The stop guard and the status command work only for registered runs; a run that is not registered is not guarded.
 - Tell the user, in one short message in their language: what was created or found (repository, board, fields, types), what is left for them (login, enabling the auto-add workflow), and the agent that is running.
 
 ## Manager role

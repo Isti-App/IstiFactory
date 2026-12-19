@@ -20,6 +20,10 @@ Whenever the agent stops working on an issue for any reason (a blocker, a more i
 
 The agent asks the manager whenever something needs a decision or a blocker shows up, and carries on with other eligible issues while waiting. It never pushes, opens PRs, merges or touches CI.
 
+## First action
+
+Your first action, before reading the board, is the heartbeat: `python "<IstiFactory>/scripts/run_status.py" heartbeat --run run-NN --state working --note "started"`. It registers the run for the stop guard. Then continue with the agent loop.
+
 ## Long commands and waiting
 
 A gate that runs longer than the shell's timeout (a full test suite, a long build) is started through the telemetry wrapper, in the background, and you wait for it with the **Monitor** tool on its status file until its exit code is recorded:
