@@ -190,9 +190,24 @@ def decide(data, root, cfg):
     return 2, "refused", f"{len(remaining)} eligible", remaining
 
 
+TRACE = Path(os.environ.get("USERPROFILE", str(Path.home()))) / ".istifactory" / "guard-trace.log"
+
+
+def trace(data, note):
+    """Every invocation, before any scope check, in a file outside the project: a silent exit is visible."""
+    try:
+        TRACE.parent.mkdir(parents=True, exist_ok=True)
+        with TRACE.open("a", encoding="utf-8") as fh:
+            fh.write(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} "
+                     f"session={data.get('session_id')} cwd={data.get('cwd')} {note}\n")
+    except OSError:
+        pass
+
+
 def main():
     data = read_hook_input()
     root = Path(data.get("cwd") or os.getcwd())
+    trace(data, "invoked")
     cfg = load_config(root)
     if cfg is None:
         return 0

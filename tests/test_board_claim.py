@@ -61,13 +61,14 @@ def board(*rows):
 class ClaimTest(unittest.TestCase):
     def test_claim_sets_status_and_session_and_reads_back(self):
         gh = FakeGh(board((416, "Ready", None)))
-        self.assertEqual(board_claim.claim(CFG, "run-112", 416, runner=gh), "claimed")
+        done = board_claim.claim(CFG, "run-112", 416, runner=gh)
+        self.assertEqual((done["result"], done["itemId"]), ("claimed", "ITEM_416"))
         self.assertEqual(gh.items[0]["status"], "In progress")
         self.assertEqual(gh.items[0]["session"], "run-112")
 
     def test_claim_is_idempotent(self):
         gh = FakeGh(board((416, "In progress", "run-112")))
-        self.assertEqual(board_claim.claim(CFG, "run-112", 416, runner=gh), "already")
+        self.assertEqual(board_claim.claim(CFG, "run-112", 416, runner=gh)["result"], "already")
         self.assertFalse(any(c[:2] == ["project", "item-edit"] for c in gh.calls))
 
     def test_claim_refuses_an_issue_held_by_another_session(self):

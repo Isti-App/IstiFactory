@@ -74,7 +74,7 @@ def claim(cfg, run, issue, runner=None, meta_cache=None):
     if item is None:
         raise ClaimError(f"#{issue} is not on the board")
     if claim_holds(item, run):
-        return "already"
+        return {"result": "already", "itemId": item["id"]}
     if item.get("session") and item.get("session") != run:
         raise ClaimError(f"#{issue} is held by session {item.get('session')}; not overwritten")
     meta = project_meta(cfg, runner, meta_cache)
@@ -86,7 +86,7 @@ def claim(cfg, run, issue, runner=None, meta_cache=None):
     if not claim_holds(after, run):
         raise ClaimError(f"#{issue} read back as status={after and after.get('status')} "
                          f"session={after and after.get('session')}")
-    return "claimed"
+    return {"result": "claimed", "itemId": item["id"]}
 
 
 READ_ITEM_QUERY = """query($id: ID!) {
