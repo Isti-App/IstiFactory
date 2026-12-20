@@ -8,7 +8,7 @@ Invoke the `andrej-karpathy-skills:karpathy-guidelines` skill at the start and k
 
 1. Refresh the board. Order the eligible issues by **Priority** (highest first: P0, then P1, then P2), then by **creation date** (oldest first). Take the first one that is not blocked and has no other session in its `Session` field.
 2. Read the issue and **all its comments** to learn what was already done.
-3. Claim the issue with the heartbeat: `python "<IstiFactory>/scripts/run_status.py" heartbeat --run run-NN --state working --issue N --note "..."`. With `.istifactory/board.json` present, this writes Status **In progress** and `Session` = your run id on the board and reads both back. If it exits with code 3 ('claim failed'), the claim did not happen: do not edit the issue, read the message, and retry or move on.
+3. Before you take a new issue, read the board live (`gh project item-list`, or the node query for the item): never choose from a cached copy. Then claim the issue with the heartbeat: `python "<IstiFactory>/scripts/run_status.py" heartbeat --run run-NN --state working --issue N --note "..."`. With `.istifactory/board.json` present, this writes Status **In progress** and `Session` = your run id on the board and reads both back. If it exits with code 3 ('claim failed'), the claim did not happen: do not edit the issue, read the message, and retry or move on.
 4. Work on it, validate locally (tests, build, and the app's smoke test when code changed), and commit on the single integration branch: one commit per issue, Conventional Commits in English, `Closes #N` (or `Refs #N` when partial).
 5. Set Status to **In review**, clear `Session`, comment what was delivered and how it was validated.
 6. **Refresh the board again before picking the next issue**: new issues may have been added meanwhile.
@@ -30,6 +30,7 @@ A gate that runs longer than the shell's timeout (a full test suite, a long buil
 
 ```
 python "<IstiFactory>/scripts/run_status.py" gate --run run-NN --name engine-pytest -- <command...>      (run in background)
+  For a tool that writes its own log file (Unity batchmode `-logFile <path>`), add `--watch <path>` so silence is measured on that file.
 ```
 
 It writes `.istifactory/gates/run-NN-<name>.json` (wrapper PID, child PID, start, end, exit code) and the log next to it. Do not end your turn while a gate you started is still running: ending it is a stop, and a stop with eligible issues left is refused by the guard. Do not poll with `sleep` in a loop. Run one heavy process at a time.

@@ -36,6 +36,11 @@ class FakeGh:
             return json.dumps(FIELDS)
         if args[:2] == ["project", "item-list"]:
             return json.dumps({"items": json.loads(json.dumps(self.items))})
+        if args[:2] == ["api", "graphql"]:
+            item_id = args[args.index("id=") + 1][3:] if "id=" in args else args[-1][3:]
+            item = next(i for i in self.items if i["id"] == item_id)
+            return json.dumps({"data": {"node": {"s": {"name": item["status"]},
+                                                 "t": {"text": item["session"]} if item["session"] else None}}})
         if args[:2] == ["project", "item-edit"]:
             if self.fail_edit:
                 return ""  # accepted but not applied: the read-back must catch it
