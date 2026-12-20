@@ -73,13 +73,14 @@ def cmd_heartbeat(args, root):
         cfg = read_json(root / STATE_DIR / "board.json")
         if cfg:  # a project with a board: the claim is written to the board or the heartbeat fails
             try:
-                result = board_claim.claim(cfg, args.run, args.issue,
-                                           meta_cache=root / STATE_DIR / "board-meta.json")
+                done = board_claim.claim(cfg, args.run, args.issue,
+                                         meta_cache=root / STATE_DIR / "board-meta.json")
             except board_claim.ClaimError as exc:
                 print(f"claim failed for {args.run} #{args.issue}: {exc}", file=sys.stderr)
                 return 3
-            print(f"board claim {result}: #{args.issue} In progress, Session {args.run}")
+            print(f"board claim {done['result']}: #{args.issue} In progress, Session {args.run}")
             record["claimedIssue"] = args.issue
+            record["claimedItemId"] = done["itemId"]
     record.update({
         "run": args.run,
         "state": args.state,
@@ -241,9 +242,9 @@ def board_claim_line(root, run, rec):
         return "  board claim: run ended"
     if not rec.get("claimedIssue"):
         return "  board claim: NONE (no issue claimed yet)"
-    try:
-        item = board_claim.find_item(board_claim.fetch_items(cfg), rec["claimedIssue"])  # live read, never cached
-    except board_claim.ClaimError as exc:
+    try:  # by the stored item id: one small query, no board scan
+        item = board_claim.read_item(rec["claimedItemId"])
+    except (board_claim.ClaimError, KeyError) as exc:
         return f"  board claim: UNKNOWN ({exc})"
     if board_claim.claim_holds(item, run):
         return f"  board claim: OK #{rec['claimedIssue']} In progress, Session {run}"
