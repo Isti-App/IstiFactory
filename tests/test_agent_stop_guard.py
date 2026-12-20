@@ -101,7 +101,8 @@ class GuardTest(unittest.TestCase):
         self.write_config()
         self.write_board([item(7)])
         codes = [self.run_guard().returncode for _ in range(7)]
-        self.assertEqual(codes, [2, 2, 2, 2, 2, 0, 2])  # 6th forced stop is allowed, then the counter restarts
+        # 6th forced stop is allowed; the run is then released (no run is active any more), so later stops are out of scope
+        self.assertEqual(codes, [2, 2, 2, 2, 2, 0, 0])
 
     def test_queue_clear_resets_counter(self):
         self.write_config()
