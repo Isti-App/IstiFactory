@@ -22,6 +22,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_claim  # noqa: E402
+
 STATE_DIR = ".istifactory"
 
 
@@ -64,6 +67,16 @@ def pid_alive(pid):
 def cmd_heartbeat(args, root):
     path = root / STATE_DIR / "run-status" / f"{args.run}.json"
     record = read_json(path) or {}
+    if args.state == "working" and args.issue is not None and record.get("claimedIssue") != args.issue:
+        cfg = read_json(root / STATE_DIR / "board.json")
+        if cfg:  # a project with a board: the claim is written to the board or the heartbeat fails
+            try:
+                result = board_claim.claim(cfg, args.run, args.issue)
+            except board_claim.ClaimError as exc:
+                print(f"claim failed for {args.run} #{args.issue}: {exc}", file=sys.stderr)
+                return 3
+            print(f"board claim {result}: #{args.issue} In progress, Session {args.run}")
+            record["claimedIssue"] = args.issue
     record.update({
         "run": args.run,
         "state": args.state,
@@ -182,6 +195,25 @@ def known_runs(root):
     return runs
 
 
+def board_claim_line(root, run, rec):
+    """Whether the board agrees with the run: its claimed issue is In progress with this run's Session."""
+    cfg = read_json(root / STATE_DIR / "board.json")
+    if not cfg:
+        return "  board: no board.json in this project (claims not checked)"
+    if rec.get("state") == "done":
+        return "  board claim: run ended"
+    if not rec.get("claimedIssue"):
+        return "  board claim: NONE (no issue claimed yet)"
+    try:
+        item = board_claim.find_item(board_claim.fetch_items(cfg), rec["claimedIssue"])
+    except board_claim.ClaimError as exc:
+        return f"  board claim: UNKNOWN ({exc})"
+    if board_claim.claim_holds(item, run):
+        return f"  board claim: OK #{rec['claimedIssue']} In progress, Session {run}"
+    got = item and (item.get("status"), item.get("session"))
+    return f"  board claim: MISSING #{rec['claimedIssue']} (board has {got})"
+
+
 def cmd_status(args, root):
     stale = args.stale_minutes
     runs = known_runs(root)
@@ -207,6 +239,7 @@ def cmd_status(args, root):
         print(f"  last heartbeat={rec.get('updatedAt')} agentPid={rec.get('agentPid')}")
         for name, state, started, ended in gates:
             print(f"  gate {name}: {state} (started {started}, ended {ended})")
+        print(board_claim_line(root, run, rec))
     event = last_event(root)
     if event:
         print(f"last SubagentStop: {event.get('time')} {event.get('decision')} {event.get('reason', '')}")

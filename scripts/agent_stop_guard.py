@@ -69,6 +69,19 @@ def istifactory_run_active(root):
     return False
 
 
+def end_active_runs(root, note):
+    """Mark every non-done run as done when the guard lets it stop, so telemetry never shows a dead run as working."""
+    for path in (root / ".istifactory" / "run-status").glob("run-*.json"):
+        try:
+            rec = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if rec.get("state") == "done":
+            continue
+        rec.update({"state": "done", "note": note, "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+        path.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+
+
 def fetch_board(cfg):
     snapshot = os.environ.get("ISTIFACTORY_BOARD_FILE")
     if snapshot:
@@ -156,6 +169,7 @@ def decide(data, root, cfg):
     if blocks > MAX_CONSECUTIVE_BLOCKS:
         state.pop(key, None)
         save_state(state_path, state)
+        end_active_runs(root, "guard released the stop with %d eligible issue(s) left" % len(remaining))
         print(
             "istifactory guard: forced to continue %d times with issues still eligible "
             "(%s); stop allowed so the run is reported." % (MAX_CONSECUTIVE_BLOCKS, remaining[:15]),

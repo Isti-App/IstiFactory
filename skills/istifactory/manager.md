@@ -73,7 +73,7 @@ The manager does not wait for an agent to report back. While an agent runs it ch
 3. If eligible issues remain and no agent is running, relaunch the next run at once, with a queue of 3 to 4 issues taken from the board (priority, then creation order, minus the owner-blocked list in `.istifactory/board.json`). Do not rebuild the queue from memory.
 4. Fix the board when the agent did not: claim the items it forgot (Status In progress, Session), and move items it could not deliver to Backlog with a comment.
 
-With `.istifactory/board.json` present, the SubagentStop guard refuses a stop while eligible issues remain, so most early stops are caught by the hook. The heartbeat covers what the hook cannot see: a crashed run, a run that gave up after five forced continuations, and claims the agent never made.
+With `.istifactory/board.json` present, the SubagentStop guard refuses a stop while eligible issues remain, so most early stops are caught by the hook. The heartbeat with `--issue` writes the claim on the board (In progress and Session), so a run that works without a claim shows in `status` as `board claim: NONE` or `MISSING`. The heartbeat covers what the hook cannot see: a crashed run, a run that gave up after five forced continuations, and claims the agent never made.
 
 ## Branch, PR and merge triggers
 
