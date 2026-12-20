@@ -8,6 +8,7 @@ Only the claim of an issue held by another session is refused, never overwritten
 """
 import json
 import subprocess
+from pathlib import Path
 
 IN_PROGRESS = "In progress"
 
@@ -37,8 +38,12 @@ def find_item(items, issue):
     return None
 
 
-def project_meta(cfg, runner=None):
-    """Project node id, the Status field and its In progress option, and the Session text field."""
+def project_meta(cfg, runner=None, cache_path=None):
+    """Project node id, the Status field and its In progress option, and the Session text field.
+
+    Cached in cache_path (the ids never change), so a claim costs no project or field query."""
+    if cache_path and Path(cache_path).is_file():
+        return json.loads(Path(cache_path).read_text(encoding="utf-8"))
     runner = runner or gh
     number, owner = str(cfg["projectNumber"]), cfg["owner"]
     project_id = json.loads(runner(["project", "view", number, "--owner", owner, "--format", "json"]))["id"]
@@ -50,14 +55,18 @@ def project_meta(cfg, runner=None):
     option = next((o for o in status.get("options", []) if o.get("name") == IN_PROGRESS), None)
     if option is None:
         raise ClaimError("the Status field has no 'In progress' option")
-    return {"project": project_id, "status": status["id"], "in_progress": option["id"], "session": session["id"]}
+    meta = {"project": project_id, "status": status["id"], "in_progress": option["id"], "session": session["id"]}
+    if cache_path:
+        Path(cache_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(cache_path).write_text(json.dumps(meta), encoding="utf-8")
+    return meta
 
 
 def claim_holds(item, run):
     return item is not None and item.get("status") == IN_PROGRESS and item.get("session") == run
 
 
-def claim(cfg, run, issue, runner=None):
+def claim(cfg, run, issue, runner=None, meta_cache=None):
     """Set In progress and Session for the issue, then read the board back. Returns 'claimed' or 'already'."""
     runner = runner or gh
     items = fetch_items(cfg, runner)
@@ -68,13 +77,30 @@ def claim(cfg, run, issue, runner=None):
         return "already"
     if item.get("session") and item.get("session") != run:
         raise ClaimError(f"#{issue} is held by session {item.get('session')}; not overwritten")
-    meta = project_meta(cfg, runner)
+    meta = project_meta(cfg, runner, meta_cache)
     runner(["project", "item-edit", "--id", item["id"], "--project-id", meta["project"],
             "--field-id", meta["status"], "--single-select-option-id", meta["in_progress"]])
     runner(["project", "item-edit", "--id", item["id"], "--project-id", meta["project"],
             "--field-id", meta["session"], "--text", run])
-    after = find_item(fetch_items(cfg, runner), issue)
+    after = read_item(item["id"], runner)  # one small node query, not a board scan
     if not claim_holds(after, run):
         raise ClaimError(f"#{issue} read back as status={after and after.get('status')} "
                          f"session={after and after.get('session')}")
     return "claimed"
+
+
+READ_ITEM_QUERY = """query($id: ID!) {
+  node(id: $id) {
+    ... on ProjectV2Item {
+      s: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+      t: fieldValueByName(name: "Session") { ... on ProjectV2ItemFieldTextValue { text } }
+    }
+  }
+}"""
+
+
+def read_item(item_id, runner=None):
+    """The Status and Session of one board item, read with a single small GraphQL query."""
+    runner = runner or gh
+    node = json.loads(runner(["api", "graphql", "-f", f"query={READ_ITEM_QUERY}", "-f", f"id={item_id}"]))["data"]["node"]
+    return {"status": (node.get("s") or {}).get("name"), "session": (node.get("t") or {}).get("text")}
