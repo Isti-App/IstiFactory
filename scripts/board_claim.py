@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 
 IN_PROGRESS = "In progress"
+# gh pages through the board up to this many items; a lower cap hides the newest issues without any error.
+ITEM_LIMIT = "10000"
 
 
 class ClaimError(RuntimeError):
@@ -28,7 +30,7 @@ def gh(args):
 def fetch_items(cfg, runner=None):
     runner = runner or gh
     return json.loads(runner(["project", "item-list", str(cfg["projectNumber"]), "--owner", cfg["owner"],
-                              "--format", "json", "--limit", "500"]))["items"]
+                              "--format", "json", "--limit", ITEM_LIMIT]))["items"]
 
 
 def find_item(items, issue):

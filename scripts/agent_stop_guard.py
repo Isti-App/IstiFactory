@@ -34,6 +34,9 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import board_claim  # noqa: E402
+
 MAX_CONSECUTIVE_BLOCKS = 5
 DEFAULT_ELIGIBLE = ["Ready"]
 RUN_FRESH_MINUTES = 120
@@ -88,7 +91,7 @@ def fetch_board(cfg):
         return json.loads(Path(snapshot).read_text(encoding="utf-8"))["items"]
     out = subprocess.run(
         ["gh", "project", "item-list", str(cfg["projectNumber"]), "--owner", cfg["owner"],
-         "--format", "json", "--limit", "500"],
+         "--format", "json", "--limit", board_claim.ITEM_LIMIT],
         capture_output=True, text=True, timeout=180,
     )
     if out.returncode != 0:

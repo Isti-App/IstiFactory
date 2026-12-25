@@ -35,7 +35,8 @@ class FakeGh:
         if args[:2] == ["project", "field-list"]:
             return json.dumps(FIELDS)
         if args[:2] == ["project", "item-list"]:
-            return json.dumps({"items": json.loads(json.dumps(self.items))})
+            limit = int(args[args.index("--limit") + 1])  # gh returns no more than this
+            return json.dumps({"items": json.loads(json.dumps(self.items[:limit]))})
         if args[:2] == ["api", "graphql"]:
             item_id = args[args.index("id=") + 1][3:] if "id=" in args else args[-1][3:]
             item = next(i for i in self.items if i["id"] == item_id)
@@ -81,6 +82,10 @@ class ClaimTest(unittest.TestCase):
         gh = FakeGh(board((416, "Ready", None)), fail_edit=True)
         with self.assertRaises(board_claim.ClaimError):
             board_claim.claim(CFG, "run-112", 416, runner=gh)
+
+    def test_an_issue_past_the_five_hundredth_item_can_be_claimed(self):
+        gh = FakeGh(board(*[(n, "Ready", None) for n in range(1, 602)]))
+        self.assertEqual(board_claim.claim(CFG, "run-112", 601, runner=gh)["result"], "claimed")
 
     def test_unknown_issue_is_an_error(self):
         with self.assertRaises(board_claim.ClaimError):
