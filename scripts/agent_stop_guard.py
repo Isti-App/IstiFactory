@@ -39,6 +39,8 @@ import board_claim  # noqa: E402
 
 MAX_CONSECUTIVE_BLOCKS = 5
 DEFAULT_ELIGIBLE = ["Ready"]
+PRIORITIES = ["P0", "P1", "P2"]
+SIZES = ["XS", "S", "M", "L", "XL"]
 RUN_FRESH_MINUTES = 120
 BOARD_CACHE_SECONDS = 300
 
@@ -115,18 +117,24 @@ def load_items(root, cfg):
     return items
 
 
+def rank(order, value):
+    """Position in the order; an empty or unknown value goes last."""
+    return order.index(value) if value in order else len(order)
+
+
 def eligible_numbers(items, cfg):
+    """In the order they are to be worked: priority, then smallest size, then oldest (issue numbers grow with creation)."""
     statuses = set(cfg.get("eligibleStatuses", DEFAULT_ELIGIBLE))
     blocked = set(cfg.get("ownerBlocked", []))
-    numbers = []
+    found = []
     for item in items:
         number = (item.get("content") or {}).get("number")
         if number is None or number in blocked:
             continue
         if item.get("status") not in statuses or item.get("session"):
             continue
-        numbers.append(number)
-    return sorted(numbers)
+        found.append((rank(PRIORITIES, item.get("priority")), rank(SIZES, item.get("size")), number))
+    return [number for _, _, number in sorted(found)]
 
 
 def load_state(path):

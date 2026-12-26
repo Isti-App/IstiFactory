@@ -65,6 +65,13 @@ class GuardTest(unittest.TestCase):
         self.write_board([item(1)])
         self.assertEqual(self.run_guard().returncode, 0)
 
+    def test_issues_are_listed_by_priority_then_size_then_age(self):
+        self.write_config()
+        def card(number, priority, size):
+            return dict(item(number), priority=priority, size=size)
+        self.write_board([card(1, "P2", "XS"), card(2, "P0", "L"), card(3, "P0", "S"), card(4, "P0", "S"), item(5)])
+        self.assertIn("#3, #4, #2, #1, #5", self.run_guard().stderr)
+
     def test_eligible_issue_blocks_stop(self):
         self.write_config()
         self.write_board([item(5), item(6, status="Backlog")])

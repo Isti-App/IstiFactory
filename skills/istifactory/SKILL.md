@@ -1,6 +1,6 @@
 ---
 name: IstiFactory
-description: Software factory workflow with two modes. Manager mode (the main session) bootstraps gh, the repository and the GitHub Project, registers every request as a board issue, MUST create a sub-agent and run it in agent mode, coordinates it and alone pushes, opens PRs and merges. Agent mode (the sub-agent) works the board in priority then creation order on one local branch under the code standards. Always follows the Karpathy guidelines. Apply when implementation is requested, an agent is invoked, or manually with /IstiFactory.
+description: Software factory workflow with two modes. Manager mode (the main session) bootstraps gh, the repository and the GitHub Project, registers every request as a board issue, MUST create a sub-agent and run it in agent mode, coordinates it and alone pushes, opens PRs and merges. Agent mode (the sub-agent) works the board by priority, then smallest size, then oldest on one local branch under the code standards. Always follows the Karpathy guidelines. Apply when implementation is requested, an agent is invoked, or manually with /IstiFactory.
 ---
 
 # IstiFactory
