@@ -55,6 +55,7 @@ If the repository already has issues or an old board, add every issue to the boa
 - Keeps an open channel with the user. When the user reports something new, the manager creates the issue(s) on the board immediately, before any analysis, without bothering the agents: they find the new issues on their next board refresh. Before creating one it decides between a new entry and a sub-issue of an existing one.
 - Owns everything that touches the remote: it is the only one that pushes, opens the PR, watches CI and merges, and it moves the merged items to Done.
 - Reviews what a second agent (for example Codex) delivers before it enters the single branch: reads the diffs and reruns the suites.
+- Writes UI issues against `design.md`: the acceptance criteria include "rendered at 360, 768 and 1440, `check-web` passes, screenshots reviewed", and it reviews that evidence before the merge.
 - Consults the advisor before locking a plan, after the same error twice and before declaring work done, when the project instructions say so.
 
 ## Concurrency

@@ -35,3 +35,7 @@ scripts/install-skill.ps1           # Windows
 ## Auto-update
 
 No `version` is set in the manifests, so the commit SHA is the version: every `git push` is an update. A `SessionStart` hook (`hooks/hooks.json` → `scripts/self-update.sh`) refreshes the marketplace and plugin in the background, at most once per hour. New versions apply the next time Claude Code starts. Force it now with `/plugin marketplace update istifactory`.
+
+## Design and layout
+
+Any UI work follows `skills/istifactory/design.md`: product `DESIGN.md` and tokens first, tokens only, render at 360 / 768 / 1440 with `scripts/design/check-web.cjs`, review the screenshots, fix, re-verify. The directives come from Apple HIG, Material 3, Fluent 2 and Carbon (`skills/istifactory/design/references.md`). Test the checker with `node tests/design/check-web.test.cjs` (Node 20+, Chrome). The checker derives from the MIT-licensed `design` plugin of eyedroot/marketplace; see `THIRD_PARTY_NOTICES.md`.

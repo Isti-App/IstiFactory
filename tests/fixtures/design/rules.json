@@ -1,0 +1,9 @@
+{
+  "styles": [
+    { "selector": ".card", "properties": { "paddingLeft": "16px", "rowGap": "8px" } },
+    { "selector": ".page", "properties": { "rowGap": "32px" } }
+  ],
+  "alignments": [
+    { "selectors": [".title", ".description"], "edge": "left", "tolerance": 0.5 }
+  ]
+}

@@ -1,0 +1,46 @@
+/* IstiFactory default design tokens (web). Replace with the product's own values in its DESIGN.md.
+   Sources: 4px base and 44px web target (Fluent 2), steps aligned with Carbon's scale,
+   breakpoints and column counts per Material 3 / Carbon. Radius, type, color and shadow are product defaults, not from the guidelines.
+
+   Breakpoints (CSS variables cannot be used in media queries, so they are literals):
+   compact < 600 | medium 600-839 | expanded 840-1199 | large 1200-1599 | extra-large >= 1600 */
+:root {
+  /* spacing */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+  --page-margin: 16px;
+  --gutter: 16px;
+  --columns: 4;
+  --content-max: 1200px;
+  --measure: 60ch;
+
+  /* type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5rem; --text-2xl: 2rem;
+  --leading-body: 1.5; --leading-heading: 1.3;
+
+  /* shape and depth */
+  --radius-control: 6px; --radius-card: 12px; --radius-pill: 999px;
+  --shadow-none: none;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 12%);
+
+  /* sizes */
+  --target-min: 44px;
+  --icon: 20px;
+
+  /* color (light) */
+  --surface: #ffffff; --surface-alt: #f5f6f7; --text: #202124; --text-muted: #5f6368;
+  --border: #d0d4d9; --action: #174bb8; --on-action: #ffffff; --danger: #b3261e;
+
+  --motion-fast: 150ms;
+}
+@media (min-width: 600px) { :root { --columns: 8; --page-margin: 24px; } }
+@media (min-width: 840px) { :root { --columns: 12; } }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #17181a; --surface-alt: #202225; --text: #f5f5f5; --text-muted: #a8adb3;
+    --border: #3a3d42; --action: #8ab4f8; --on-action: #0b1d3d; --danger: #f2b8b5;
+  }
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; } }

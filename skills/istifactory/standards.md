@@ -231,3 +231,9 @@ log = logging.getLogger(__name__)
 
 Usage patterns:
 ```python
+
+---
+
+### Standard 4: UI Layout and Design (every UI change)
+
+Applies to any program that has a screen. Follow `design.md` (same folder): the product's `DESIGN.md` and design tokens are read first and created from `design/DESIGN.template.md` when missing; spacing, type, color, radius, shadow, target size and breakpoints come from tokens only; every UI change is rendered at 360, 768 and 1440 px, the screenshots are reviewed, defects are fixed and the check is rerun. For web, the check is `node "<IstiFactory>/scripts/design/check-web.cjs" --url <url> --output .cache/design/<issue>`. It needs Node 20+ and Chrome or Playwright Chromium; it installs `playwright-core` on first use outside the project (set `ISTIFACTORY_NO_INSTALL=1` to disable). A program with a screen that cannot be rendered is reported as "not rendered".

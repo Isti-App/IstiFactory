@@ -10,7 +10,7 @@ description: Software factory workflow with two modes. Manager mode (the main se
 Before anything else, run `bash "<this skill's directory>/../../scripts/check-update.sh"` and read its `STATUS:` line:
 
 - `UP_TO_DATE`, `DEV_CHECKOUT` or `CHECK_SKIPPED`: continue silently.
-- `UPDATE_AVAILABLE`: a newer version exists and was already downloaded, but it only loads after a restart. For this session, read the latest `SKILL.md`, `manager.md`, `agent.md`, `standards.md` and `pipeline.md` with the `READ_LATEST` command it printed (one `gh api` call per file) instead of the local copies, and follow those. Tell the user in one line to restart Claude Code. When you start the sub-agent, tell it to read `agent.md` and `standards.md` the same way.
+- `UPDATE_AVAILABLE`: a newer version exists and was already downloaded, but it only loads after a restart. For this session, read the latest `SKILL.md`, `manager.md`, `agent.md`, `standards.md`, `pipeline.md` and `design.md` with the `READ_LATEST` command it printed (one `gh api` call per file) instead of the local copies, and follow those. Tell the user in one line to restart Claude Code. When you start the sub-agent, tell it to read `agent.md` and `standards.md` the same way.
 
 Never block the work because the check failed.
 
@@ -26,8 +26,9 @@ Files of this skill (same directory as this file):
 | `SKILL.md` | both | mode selection, Karpathy rule, board fields and rules, local-rules rule |
 | `manager.md` | manager | kickoff and bootstrap, the manager role, concurrency, merge triggers, working agreements |
 | `agent.md` | agent | the agent loop, rules for creating issues, hard rules |
-| `standards.md` | agent | Phase 1: code standards (Standards 1-9) |
+| `standards.md` | agent | Phase 1: code standards (Standards 1-4) |
 | `pipeline.md` | manager | Phase 2: CI/CD, release and verification steps |
+| `design.md` + `design/` | both | UI and layout directives, render-and-review loop, tokens, `DESIGN.md` template, references |
 
 ## Always follow the Karpathy guidelines (both modes)
 
@@ -53,6 +54,10 @@ For the manager these rules govern how it writes issues (acceptance criteria tha
 ## Board config and the stop guard
 
 A project that wants the agent to keep working until the board is empty adds `.istifactory/board.json` (template: `skills/istifactory/board-config.example.json`). It holds the owner and project number, the issues the owner has blocked (the agent must not touch them), and optionally the statuses that count as eligible (default `["Ready"]`). The plugin's `SubagentStop` hook (`scripts/agent-stop-guard.sh`) reads it: while an eligible issue remains (status eligible, no Session, not owner-blocked), the hook refuses the agent's stop and lists the remaining issues. It allows the stop when no config exists, when the queue is empty, when the board cannot be read, or after five forced continuations in a row (then the run is reported instead of looping). The guard never runs outside a project with that file. The project keeps its counter in `.istifactory/guard-state.json`, its stop log in `.istifactory/events.jsonl`, and the agents' telemetry in `.istifactory/run-status/`, `.istifactory/gates/` (see `scripts/run_status.py`, in the IstiFactory plugin folder: `<skill directory>/../../scripts/`; `<IstiFactory>` in the commands below means that folder). Add `.istifactory/` to `.gitignore`, except `board.json` if the project wants to version it.
+
+## UI and layout work (both modes)
+
+Any issue that creates or changes something a person looks at (pages, components, CSS or themes, layouts, native views) must follow `design.md`: read the product's `DESIGN.md` and tokens first (create them from `design/DESIGN.template.md` when missing), use tokens only, render at 360, 768 and 1440 with `scripts/design/check-web.cjs`, review the screenshots, fix and re-verify. Do not mark such an issue done without that evidence.
 
 ## Keep local and project rules
 

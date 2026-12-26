@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settlement overview</title>
+<link rel="stylesheet" href="../../../skills/istifactory/design/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-alt); color: var(--text); font: var(--text-md)/var(--leading-body) var(--font-sans); }
+  .page { max-width: var(--content-max); margin: 0 auto; padding: var(--space-6) var(--page-margin); display: grid; gap: var(--space-6); }
+  header { display: grid; gap: var(--space-4); }
+  header .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+  h1 { margin: 0; flex: 1 1 20rem; font-size: var(--text-xl); line-height: var(--leading-heading); max-width: var(--measure); }
+  .muted { color: var(--text-muted); margin: 0; max-width: var(--measure); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--target-min); min-width: var(--target-min); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--action); color: var(--on-action); font: inherit; font-weight: 600; cursor: pointer; }
+  .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+  .card { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-raised); }
+  .card h2 { margin: 0; font-size: var(--text-lg); line-height: var(--leading-heading); }
+  .amount { font-size: var(--text-xl); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ref { font-family: ui-monospace, monospace; font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="head">
+      <h1 class="title">Final settlement for this month, including international fees and refunds</h1>
+      <button class="btn" type="button">Export</button>
+    </div>
+    <p class="muted description">Amounts are shown in the account currency and updated every hour.</p>
+  </header>
+  <section class="grid" aria-label="Summary">
+    <article class="card"><h2>Payout due</h2><div class="amount">R$ 128.450,90</div><div class="ref">ref 2026-12-0000000000000000001</div></article>
+    <article class="card"><h2>Fees</h2><div class="amount">R$ 3.912,07</div><div class="ref">ref 2026-12-0000000000000000002</div></article>
+    <article class="card"><h2>Refunds</h2><div class="amount">R$ 1.204,00</div><div class="ref">ref 2026-12-0000000000000000003</div></article>
+  </section>
+</main>
+</body>
+</html>
