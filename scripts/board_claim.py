@@ -21,7 +21,7 @@ class ClaimError(RuntimeError):
 
 def gh(args):
     """Run gh and return stdout. Raises ClaimError with gh's stderr on failure."""
-    out = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=180)
+    out = subprocess.run(["gh", *args], capture_output=True, encoding="utf-8", errors="replace", timeout=180)
     if out.returncode != 0:
         raise ClaimError(out.stderr.strip() or f"gh {args[0]} failed")
     return out.stdout

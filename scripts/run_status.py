@@ -57,8 +57,8 @@ def pid_alive(pid):
         return False
     if os.name == "nt":
         out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                             capture_output=True, text=True)
-        return str(pid) in out.stdout
+                             capture_output=True, encoding="utf-8", errors="replace")
+        return str(pid) in (out.stdout or "")
     try:
         os.kill(pid, 0)
         return True
@@ -129,7 +129,7 @@ def live_processes():
     for name in names:
         if os.name == "nt":
             out = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "/FO", "CSV"],
-                                 capture_output=True, text=True).stdout
+                                 capture_output=True, encoding="utf-8", errors="replace").stdout or ""
             for line in out.splitlines():
                 parts = [p.strip('"') for p in line.split('","')]
                 if len(parts) >= 2 and parts[0].lower() == name.lower():
