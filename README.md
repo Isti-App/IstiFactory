@@ -43,6 +43,14 @@ Then restart Antigravity or refresh Customizations > Plugins. The Claude auto-up
 
 `skills/istifactory/` is the only copy of the workflow; everything else is a thin adapter.
 
+## Update every tool at once
+
+```
+scripts/update-all.sh      # or scripts/update-all.ps1 on Windows
+```
+
+Pulls the clone, then updates whatever is present on the machine: Codex and opencode (`~/.agents/skills`), Copilot (`~/.copilot/skills`), Antigravity (`~/.gemini/config/plugins`) and the Claude Code plugin. It prints what was updated and what was skipped. Restart the tools afterwards.
+
 ## Auto-update
 
 No `version` is set in the manifests, so the commit SHA is the version: every `git push` is an update. A `SessionStart` hook (`hooks/hooks.json` → `scripts/self-update.sh`) refreshes the marketplace and plugin in the background, at most once per hour. New versions apply the next time Claude Code starts. Force it now with `/plugin marketplace update istifactory`.
