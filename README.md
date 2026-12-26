@@ -24,6 +24,17 @@ scripts/install-skill.sh            # ~/.agents/skills (older Codex: pass ~/.cod
 scripts/install-skill.ps1           # Windows
 ```
 
+## Antigravity
+
+The repository is also an Antigravity plugin (`.antigravity-plugin/plugin.json`; `skills/istifactory/` is its skill). Install it globally from a clone:
+
+```
+scripts/install-antigravity.sh      # ~/.gemini/config/plugins/istifactory
+scripts/install-antigravity.ps1     # Windows
+```
+
+Then restart Antigravity or refresh Customizations > Plugins. The Claude auto-update hook is not part of this plugin (Antigravity has no equivalent): to update, `git pull` and re-run the script. The skill's Step 0 reports `UPDATE_AVAILABLE` when the installed commit (`.istifactory-version`) is behind `main`.
+
 ## Copilot / Gemini / Cursor / others
 
 `AGENTS.md`, `.github/copilot-instructions.md` and `GEMINI.md` point to `skills/istifactory/`. Copy or clone the repo into your project.
