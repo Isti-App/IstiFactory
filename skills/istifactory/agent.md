@@ -50,4 +50,5 @@ When your context grows long, do not write a summary and stop. Keep working in t
 - **Visual and audio results nobody has seen or heard:** say "not verified by a person" in your issue comment.
 - **API rate limits:** when creating many issues pause between creations and verify the final count and fields.
 - **Code standards:** apply `standards.md` to everything you create or modify.
+- **UI and layout:** any issue that touches what a person sees follows `design.md` before and after the change: read `DESIGN.md` and the tokens, implement with tokens, render at 360, 768 and 1440, open the screenshots, fix what you find and re-verify. Put the widths checked and the evidence path in the issue comment.
 - **Report format:** issues delivered (with commit hashes), issues stopped, issues created, open questions.
