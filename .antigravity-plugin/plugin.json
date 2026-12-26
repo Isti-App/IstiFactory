@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "istifactory",
+  "displayName": "IstiFactory",
+  "description": "Software factory workflow: a manager session coordinates a worker agent that resolves GitHub Project issues under strict code standards, with design and layout directives for UI work.",
+  "author": { "name": "Isti-App", "url": "https://github.com/Isti-App" },
+  "homepage": "https://github.com/Isti-App/IstiFactory",
+  "repository": "https://github.com/Isti-App/IstiFactory",
+  "keywords": ["workflow", "agents", "github", "software-factory", "design"],
+  "suggestedPrompts": [
+    "Use IstiFactory to register this request on the board and start the worker agent.",
+    "Follow IstiFactory design.md to build this page and verify it at 360, 768 and 1440 px."
+  ]
+}
