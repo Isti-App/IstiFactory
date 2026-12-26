@@ -94,7 +94,7 @@ def fetch_board(cfg):
     out = subprocess.run(
         ["gh", "project", "item-list", str(cfg["projectNumber"]), "--owner", cfg["owner"],
          "--format", "json", "--limit", board_claim.ITEM_LIMIT],
-        capture_output=True, text=True, timeout=180,
+        capture_output=True, encoding="utf-8", errors="replace", timeout=180,
     )
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip() or "gh project item-list failed")
